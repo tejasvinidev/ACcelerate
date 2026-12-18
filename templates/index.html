@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+
+    <h1>ACcelerate</h1>
+    <p>Smarter practice. Faster progress.</p>
+
+    <form action="{{ url_for('dashboard') }}" method="get">
+
+        <input
+            type="text"
+            name="handle"
+            placeholder="Enter Codeforces handle"
+            value="{{ handle or '' }}"
+            required
+        >
+
+        <button type="submit">Analyse Profile</button>
+
+    </form>
+
+    {% if error %}
+        <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+{% endblock %}

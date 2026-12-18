@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.handle }}'s Dashboard{% endblock %}
+
+{% block content %}
+
+    
+    
+
+    <p>Rating: {{ user.rating }}</p>
+    <p>Rank: {{ user.rank }}</p>
+    <p>Maximum Rating: {{ user.max_rating }}</p>
+    <p>Maximum Rank: {{ user.max_rank }}</p>
+
+    <h2>Submission Statistics</h2>
+
+    <p>Total submissions: {{ stats.total_submissions }}</p>
+    <p>Accepted submissions: {{ stats.accepted_submissions }}</p>
+    <p>Acceptance rate: {{ stats.acceptance_rate }}%</p>
+    <p>Unique problems solved: {{ stats.unique_solved }}</p>
+
+    <h2>Contest Statistics</h2>
+
+    {% if contests.total_contests > 0 %}
+        <p>Total rated contests: {{ contests.total_contests }}</p>
+        <p>Best rank: {{ contests.best_rank }}</p>
+        <p>Biggest rating gain: {{ contests.biggest_gain }}</p>
+        <p>Biggest rating loss: {{ contests.biggest_loss }}</p>
+        <p>Positive contests: {{ contests.positive_contests }}</p>
+        <p>Negative contests: {{ contests.negative_contests }}</p>
+    {% else %}
+        <p>No rated contests yet.</p>
+    {% endif %}
+    
+
+    <a href="{{ url_for('index') }}">Go back</a>
+
+{% endblock %}
