@@ -1,3 +1,8 @@
+// Read the percentages calculated by Jinja after the dashboard has rendered.
+for (const bar of document.querySelectorAll("[data-height]")) {
+    bar.style.height = bar.dataset.height + "%";
+}
+
 // Jinja serializes the two datasets once. Changing the selected date needs no API call.
 const data = JSON.parse(document.getElementById("chart-data").textContent);
 

@@ -34,7 +34,7 @@
             {% set peak = history[-4:]|map(attribute='new_rating')|max %}
             <div class="spark" aria-hidden="true">
                 {% for round in history[-4:] %}
-                    <i style="height: {{ 100 * ([0, round.new_rating]|max) / ([1, peak]|max) }}%"></i>
+                    <i data-height="{{ 100 * ([0, round.new_rating]|max) / ([1, peak]|max) }}"></i>
                 {% endfor %}
             </div>
         {% else %}<small>No rated contests yet.</small>{% endif %}
@@ -123,7 +123,7 @@
                     {% for rating, count in ratings.items() %}
                         <div class="bar">
                             <span>{{ count }}</span>
-                            <i style="height: {{ count * 75 / largest }}%"></i>
+                            <i data-height="{{ count * 75 / largest }}"></i>
                             <span>{{ rating }}</span>
                         </div>
                     {% endfor %}
