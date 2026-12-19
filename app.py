@@ -2,7 +2,14 @@ from flask import Flask, render_template, request
 from codeforces import get_user_info, get_user_submissions, calculate_submission_stats, get_user_rating_history, calculate_contest_stats
 
 
+import secrets
+import sqlite3
+from flask import abort, redirect, session, url_for
+import database as db
+
 app = Flask(__name__)
+app.secret_key = secrets.token_hex(32)
+db.init_db()
 
 @app.route("/")
 def index():
@@ -27,6 +34,7 @@ def dashboard():
             handle=handle
         ), 400
 
+    db.save_user(info)
     submissions = get_user_submissions(handle)
 
     if isinstance(submissions, dict) and "error" in submissions:
@@ -55,3 +63,32 @@ def dashboard():
         stats=stats,
         contests=contests
     )
+
+
+@app.get("/practice/<handle>")
+def practice(handle):
+    user = db.get_user(handle)
+    if user is None:
+        abort(404)
+    query = request.args.get("q", "").strip()
+    session.setdefault("token", secrets.token_hex(32))
+    return render_template(
+        "practice.html", user=user, query=query,
+        problems=db.search_problems(query),
+        saved=db.get_practice_list(user["id"]),
+        token=session["token"]
+    )
+
+
+@app.post("/practice/<handle>/<int:problem_id>")
+def edit_practice(handle, problem_id):
+    if not session.get("token") or request.form.get("token") != session["token"]:
+        abort(400, "Reload the practice list and try again.")
+    user = db.get_user(handle)
+    if user is None:
+        abort(404)
+    try:
+        db.change_practice(user["id"], problem_id, request.form.get("action"))
+    except (ValueError, sqlite3.IntegrityError):
+        abort(400, "Invalid problem or action.")
+    return redirect(url_for("practice", handle=handle, q=request.form.get("q", "")), 303)

@@ -32,7 +32,8 @@
         <p>No rated contests yet.</p>
     {% endif %}
     
-
+    <p><a href="{{ url_for('practice', handle=user.handle) }}">My practice list</a></p>
     <a href="{{ url_for('index') }}">Go back</a>
 
 {% endblock %}
+

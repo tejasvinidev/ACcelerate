@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Practice · {{ user.handle }}{% endblock %}
+
+{% macro problem_link(p) %}
+    <a href="https://codeforces.com/problemset/problem/{{ p.contest_id }}/{{ p.problem_index }}">
+        {{ p.contest_id }}{{ p.problem_index }} · {{ p.name }}
+    </a> ({{ p.rating if p.rating is not none else 'Unrated' }})
+{% endmacro %}
+
+{% block content %}
+<h1>Practice for {{ user.handle }}</h1>
+<a href="{{ url_for('dashboard', handle=user.handle) }}">Back to dashboard</a>
+<h2>Saved problems ({{ saved|length }})</h2>
+{% for p in saved %}
+    <form method="post" action="{{ url_for('edit_practice', handle=user.handle, problem_id=p.id) }}">
+        <input type="hidden" name="token" value="{{ token }}">
+        <input type="hidden" name="q" value="{{ query }}">
+        {{ problem_link(p) }} · {{ p.status }}
+        {% set next_status = 'Todo' if p.status == 'Solved' else 'Solved' %}
+        <button name="action" value="{{ next_status }}">Mark {{ next_status }}</button>
+        <button name="action" value="remove">Remove</button>
+    </form>
+{% else %}
+    <p>Save your first problem below.</p>
+{% endfor %}
+
+<h2>Find problems</h2>
+<form method="get">
+    <label>Problem name or ID <input name="q" value="{{ query }}" placeholder="1876A"></label>
+    <button>Search</button>
+</form>
+<p>Showing up to 30 cached matches.</p>
+{% for p in problems %}
+    <form method="post" action="{{ url_for('edit_practice', handle=user.handle, problem_id=p.id) }}">
+        <input type="hidden" name="token" value="{{ token }}">
+        <input type="hidden" name="q" value="{{ query }}">
+        {{ problem_link(p) }}
+        <button name="action" value="save">Save</button>
+    </form>
+{% else %}
+    <p>No matches. Try another search or run <code>python refresh.py</code> to load problems.</p>
+{% endfor %}
+{% endblock %}
