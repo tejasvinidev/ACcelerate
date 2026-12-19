@@ -110,6 +110,32 @@ def change_practice(user_id, problem_id, action):
             raise ValueError("Unknown practice action")
 
 
+def get_cached_problems(min_rating, max_rating):
+    with database() as conn:
+        rows = conn.execute("""
+            SELECT id, contest_id, problem_index,
+                   name, rating, tags
+            FROM problems
+            WHERE rating BETWEEN ? AND ?
+        """, (min_rating, max_rating)).fetchall()
+
+    problems = []
+
+    for row in rows:
+        problem = {
+            "id": row["id"],
+            "contest_id": row["contest_id"],
+            "index": row["problem_index"],
+            "name": row["name"],
+            "rating": row["rating"],
+            "tags": json.loads(row["tags"] or "[]")
+        }
+
+        problems.append(problem)
+
+    return problems
+
+
 if __name__ == "__main__":
     init_db()
     print(f"Database ready at {DB_PATH}")

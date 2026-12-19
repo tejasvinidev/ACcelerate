@@ -5,6 +5,8 @@ import secrets
 import sqlite3
 from flask import abort, redirect, session, url_for
 import database as db
+from recommendations import generate_recommendations
+
 
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(32)
@@ -63,12 +65,31 @@ def dashboard():
         info["rating"]
     )
 
+    recommendations = generate_recommendations(
+        submissions,
+        analytics,
+        info["rating"]
+    )
+
+    user = db.get_user(info["handle"])
+
+    saved_problems = db.get_practice_list(user["id"])
+
+    saved_ids = {
+        problem["id"] for problem in saved_problems
+    }
+
+    session.setdefault("token", secrets.token_hex(32))
+
     return render_template(
         "dashboard.html",
         user=info,
         stats=stats,
         contests=contests,
-        analytics=analytics
+        analytics=analytics,
+        recommendations=recommendations,
+        saved_ids=saved_ids,
+        token=session["token"]
     )
 
 @app.get("/practice/<handle>")

@@ -5,8 +5,6 @@
 {% block content %}
 
     
-    
-
     <p>Rating: {{ user.rating }}</p>
     <p>Rank: {{ user.rank }}</p>
     <p>Maximum Rating: {{ user.max_rating }}</p>
@@ -264,6 +262,105 @@
         </table>
 
     </details>
+
+    <hr>
+
+    <section class="recommendations">
+
+        <h2>Recommended for You</h2>
+
+        <p>
+            Personalised problems based on your rating,
+            performance and practice history.
+        </p>
+
+        {% for problem in recommendations %}
+
+            <div class="recommendation-card">
+
+                <h3>
+                    {{ loop.index }}. {{ problem.name }}
+                </h3>
+
+                <p>
+                    <strong>Rating:</strong>
+                    {{ problem.rating }}
+                </p>
+
+                <p>
+                    <strong>Topics:</strong>
+                    {{ problem.tags | join(", ") }}
+                </p>
+
+                <p>
+                    <strong>Recommendation score:</strong>
+                    {{ problem.score }}
+                </p>
+
+                <h4>Why this problem?</h4>
+
+                <ul>
+                    {% for reason in problem.reasons %}
+                        <li>{{ reason }}</li>
+                    {% endfor %}
+                </ul>
+
+                <a
+                    href="https://codeforces.com/problemset/problem/{{ problem.contest_id }}/{{ problem.index }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Solve on Codeforces
+                </a>
+
+                {% if problem.id in saved_ids %}
+
+                    <p>✓ Already saved</p>
+
+                {% else %}
+
+                    <form
+                        method="post"
+                        action="{{ url_for(
+                            'edit_practice',
+                            handle=user.handle,
+                            problem_id=problem.id
+                        ) }}"
+                    >
+
+                        <input
+                            type="hidden"
+                            name="token"
+                            value="{{ token }}"
+                        >
+
+                        <button
+                            type="submit"
+                            name="action"
+                            value="save"
+                        >
+                            Save to Practice List
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            </div>
+
+            <hr>
+
+        {% else %}
+
+            <p>
+                No eligible recommendations available.
+                Try refreshing the problem database.
+            </p>
+
+        {% endfor %}
+
+    </section>
+
     <a href="{{ url_for('index') }}">Go back</a>
 
 {% endblock %}
