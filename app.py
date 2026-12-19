@@ -1,3 +1,7 @@
+# AI assistance: OpenAI ChatGPT helped with Flask and SQLite integration,
+# analytics, recommendation logic, testing and debugging. ChatGPT generated
+# frontend patches for the Jinja templates, CSS and JavaScript, including
+# the dashboard charts, practice list controls and loading state.
 from flask import Flask, render_template, request
 from codeforces import get_user_info, get_user_submissions, calculate_submission_stats, get_user_rating_history, calculate_contest_stats
 from analytics import generate_analytics

@@ -1,12 +1,19 @@
+# AI assistance: OpenAI ChatGPT helped with API handling, debugging and edge-case tests.
+from urllib.parse import quote
+
 import requests
+
+from analytics import get_problem_id
 
 
 def get_user_info(handle):
-    url = f"https://codeforces.com/api/user.info?handles={handle}"
+    url = f"https://codeforces.com/api/user.info?handles={quote(handle, safe='')}"
     result = fetch_data(url)
 
     if isinstance(result, dict) and "error" in result:
         return result
+    if not isinstance(result, list) or not result or not isinstance(result[0], dict) or not result[0].get("handle"):
+        return {"error": "Codeforces did not return a profile. Try again later."}
     user = result[0]
     return {
         "handle": user["handle"],
@@ -18,18 +25,21 @@ def get_user_info(handle):
 
 
 def get_user_submissions(handle):
-    url = f"https://codeforces.com/api/user.status?handle={handle}"
+    url = f"https://codeforces.com/api/user.status?handle={quote(handle, safe='')}"
     return fetch_data(url)
 
 
 def calculate_submission_stats(submissions):
     total = len(submissions)
     ac = 0
-    unique_solved = set() 
+    unique_solved = set()
     for submission in submissions:
         if submission.get("verdict") == "OK":
             ac += 1
-            unique_solved.add((submission["problem"]["contestId"], submission["problem"]["index"]))
+            # Count the acceptance even when the problem cannot be identified.
+            problem_id = get_problem_id(submission.get("problem") or {})
+            if problem_id is not None:
+                unique_solved.add(problem_id)
     rate = ac * 100 / total if total > 0 else 0
     return {
         "total_submissions": total,
@@ -40,7 +50,7 @@ def calculate_submission_stats(submissions):
 
 
 def get_user_rating_history(handle):
-    url = f"https://codeforces.com/api/user.rating?handle={handle}"
+    url = f"https://codeforces.com/api/user.rating?handle={quote(handle, safe='')}"
     return fetch_data(url)
 
 
@@ -74,6 +84,8 @@ def get_problem_set():
     if isinstance(result, dict) and "error" in result:
         return result
 
+    if not isinstance(result, dict) or not isinstance(result.get("problems"), list):
+        return {"error": "Codeforces did not return the problem set."}
     return result["problems"]
 
 
@@ -81,10 +93,12 @@ def fetch_data(url, seconds=10):
     try:
         response = requests.get(url, timeout=seconds)
         data = response.json()
-        if data["status"] == "OK":
-            return data["result"]
-        else:
-            return {"error": data["comment"]}
+        if isinstance(data, dict):
+            if data.get("status") == "OK" and data.get("result") is not None:
+                return data["result"]
+            if data.get("comment"):
+                return {"error": data["comment"]}
+        return {"error": "Unexpected response from Codeforces."}
     except requests.exceptions.Timeout:
         return {"error": "Request timed out."}
     except requests.exceptions.ConnectionError:
@@ -128,6 +142,3 @@ if __name__ == "__main__":
     else:
         print(f"Total problems: {len(problems)}")
         print(problems[:2])
-    
-    info = get_user_info(handle)
-    print(info)
