@@ -1,43 +1,82 @@
 {% extends "base.html" %}
 {% block title %}Practice · {{ user.handle }}{% endblock %}
+{% block page_class %}practice{% endblock %}
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/practice.css') }}">
+{% endblock %}
+{% block nav %}
+    <a href="{{ url_for('dashboard', handle=user.handle) }}">Dashboard</a>
+    <a aria-current="page" href="{{ url_for('practice', handle=user.handle) }}">Practice list</a>
+    <a class="pill" href="{{ url_for('index') }}">Switch handle</a>
+{% endblock %}
 
-{% macro problem_link(p) %}
-    <a href="https://codeforces.com/problemset/problem/{{ p.contest_id }}/{{ p.problem_index }}">
-        {{ p.contest_id }}{{ p.problem_index }} · {{ p.name }}
-    </a> ({{ p.rating if p.rating is not none else 'Unrated' }})
+{% macro problem(p, is_saved, already=false) %}
+<form class="item" method="post" data-status="{{ p.status if is_saved else '' }}"
+      action="{{ url_for('edit_practice', handle=user.handle, problem_id=p.id) }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="q" value="{{ query }}">
+    <a class="problem" href="https://codeforces.com/problemset/problem/{{ p.contest_id }}/{{ p.problem_index }}"
+       target="_blank" rel="noopener noreferrer">
+        <span class="mono">{{ p.contest_id }}{{ p.problem_index }}</span>
+        <strong>{{ p.name }} ↗</strong>
+    </a>
+    <span class="rating">{{ p.rating if p.rating is not none else 'Unrated' }}</span>
+    <span class="topics" data-tags="{{ p.tags }}"></span>
+    {% if is_saved %}
+        <span class="status">{{ 'Solved' if p.status == 'Solved' else 'To do' }}</span>
+        <div class="actions">
+            <button class="pill" name="action" value="{{ 'Todo' if p.status == 'Solved' else 'Solved' }}">
+                {{ 'Reopen' if p.status == 'Solved' else 'Mark solved' }}
+            </button>
+            <button class="remove" name="action" value="remove">Remove</button>
+        </div>
+    {% elif already %}
+        <span class="in-list">✓ Saved</span>
+    {% else %}
+        <button class="pill primary" name="action" value="save">+ Save</button>
+    {% endif %}
+</form>
 {% endmacro %}
 
 {% block content %}
-<h1>Practice for {{ user.handle }}</h1>
-<a href="{{ url_for('dashboard', handle=user.handle) }}">Back to dashboard</a>
-<h2>Saved problems ({{ saved|length }})</h2>
-{% for p in saved %}
-    <form method="post" action="{{ url_for('edit_practice', handle=user.handle, problem_id=p.id) }}">
-        <input type="hidden" name="token" value="{{ token }}">
-        <input type="hidden" name="q" value="{{ query }}">
-        {{ problem_link(p) }} · {{ p.status }}
-        {% set next_status = 'Todo' if p.status == 'Solved' else 'Solved' %}
-        <button name="action" value="{{ next_status }}">Mark {{ next_status }}</button>
-        <button name="action" value="remove">Remove</button>
+{% set saved_ids = saved|map(attribute='id')|list %}
+{% set solved = saved|selectattr('status','equalto','Solved')|list|length %}
+<header class="heading">
+    <div>
+        <h1>Practice list</h1>
+        <span class="mono">{{ user.handle }} · {{ saved|length }} saved</span>
+    </div>
+    <a href="{{ url_for('dashboard', handle=user.handle) }}">← Back to dashboard</a>
+</header>
+<div id="filters" role="group" aria-label="Filter saved problems" hidden>
+    {% for value, label, count in [('', 'All', saved|length), ('Todo', 'To do', saved|length - solved), ('Solved', 'Solved', solved)] %}
+        <button data-filter="{{ value }}" aria-pressed="{{ 'true' if not value else 'false' }}">{{ label }} <span>{{ count }}</span></button>
+    {% endfor %}
+</div>
+<section class="panel" id="saved" aria-label="Saved problems">
+    {% for p in saved %}{{ problem(p, true) }}{% endfor %}
+    <p id="empty" {% if saved %}hidden{% endif %}>Save a problem below to start your list.</p>
+</section>
+<section id="find">
+    <h2>Find problems</h2>
+    <form class="search" method="get" action="{{ url_for('practice', handle=user.handle) }}#find">
+        <input type="search" aria-label="Problem name or ID" name="q" value="{{ query }}" placeholder="Problem name or ID, e.g. 1876A">
+        <button>Search</button>
     </form>
-{% else %}
-    <p>Save your first problem below.</p>
-{% endfor %}
-
-<h2>Find problems</h2>
-<form method="get">
-    <label>Problem name or ID <input name="q" value="{{ query }}" placeholder="1876A"></label>
-    <button>Search</button>
-</form>
-<p>Showing up to 30 cached matches.</p>
-{% for p in problems %}
-    <form method="post" action="{{ url_for('edit_practice', handle=user.handle, problem_id=p.id) }}">
-        <input type="hidden" name="token" value="{{ token }}">
-        <input type="hidden" name="q" value="{{ query }}">
-        {{ problem_link(p) }}
-        <button name="action" value="save">Save</button>
-    </form>
-{% else %}
-    <p>No matches. Try another search or run <code>python refresh.py</code> to load problems.</p>
-{% endfor %}
+    <div class="panel" id="matches">
+        {% for p in problems %}{{ problem(p, false, p.id in saved_ids) }}
+        {% else %}<p>No matches. Try another search or refresh your problem cache.</p>{% endfor %}
+        {% if problems %}
+        <div class="paging">
+            <span id="count" aria-live="polite">Showing up to 30 cached matches</span>
+            <div id="pages" hidden>
+                <button class="pill" id="prev">← Previous</button>
+                <button class="pill" id="next">Next →</button>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+<script src="{{ url_for('static', filename='js/practice.js') }}" defer></script>
 {% endblock %}

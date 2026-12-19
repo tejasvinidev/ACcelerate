@@ -1,28 +1,31 @@
 {% extends "base.html" %}
-
 {% block title %}Home{% endblock %}
+{% block page_class %}home{% endblock %}
+{% block nav %}<small>Powered by Codeforces</small>{% endblock %}
 
 {% block content %}
+    <section class="hero">
+        <p class="eyebrow">Codeforces / Practice planner</p>
+        <h1>Smarter practice.<br><span>Faster progress.</span></h1>
+        <p class="intro">See how you're improving and get five problems picked for your next session.</p>
 
-    <h1>ACcelerate</h1>
-    <p>Smarter practice. Faster progress.</p>
+        <form class="lookup" action="{{ url_for('dashboard') }}" method="get">
+            <span aria-hidden="true">&gt;</span>
+            <input type="text" name="handle" aria-label="Codeforces handle"
+                   placeholder="Enter Codeforces handle" value="{{ handle or '' }}"
+                   autocapitalize="none" spellcheck="false" required
+                   {% if error %}aria-invalid="true" aria-describedby="handle-error"{% endif %}>
+            <button type="submit"><span class="button-label">Analyse profile</span> <span aria-hidden="true">→</span></button>
+        </form>
+        {% if error %}
+            <p id="handle-error" role="alert">{{ error }}</p>
+        {% endif %}
+        <p class="example">Try an example <a href="{{ url_for('dashboard', handle='laviedevini') }}">laviedevini</a></p>
+    </section>
+{% endblock %}
 
-    <form action="{{ url_for('dashboard') }}" method="get">
-
-        <input
-            type="text"
-            name="handle"
-            placeholder="Enter Codeforces handle"
-            value="{{ handle or '' }}"
-            required
-        >
-
-        <button type="submit">Analyse Profile</button>
-
-    </form>
-
-    {% if error %}
-        <p style="color: red;">{{ error }}</p>
-    {% endif %}
-
+{% block footer %}
+    <div class="activity" aria-hidden="true"></div>
+    <script src="{{ url_for('static', filename='js/lookup.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/activity.js') }}" defer></script>
 {% endblock %}

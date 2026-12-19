@@ -1,367 +1,214 @@
 {% extends "base.html" %}
-
-{% block title %}{{ user.handle }}'s Dashboard{% endblock %}
-
-{% block content %}
-
-    
-    <p>Rating: {{ user.rating }}</p>
-    <p>Rank: {{ user.rank }}</p>
-    <p>Maximum Rating: {{ user.max_rating }}</p>
-    <p>Maximum Rank: {{ user.max_rank }}</p>
-
-    <h2>Submission Statistics</h2>
-
-    <p>Total submissions: {{ stats.total_submissions }}</p>
-    <p>Accepted submissions: {{ stats.accepted_submissions }}</p>
-    <p>Acceptance rate: {{ stats.acceptance_rate }}%</p>
-    <p>Unique problems solved: {{ stats.unique_solved }}</p>
-
-    <h2>Contest Statistics</h2>
-
-    {% if contests.total_contests > 0 %}
-        <p>Total rated contests: {{ contests.total_contests }}</p>
-        <p>Best rank: {{ contests.best_rank }}</p>
-        <p>Biggest rating gain: {{ contests.biggest_gain }}</p>
-        <p>Biggest rating loss: {{ contests.biggest_loss }}</p>
-        <p>Positive contests: {{ contests.positive_contests }}</p>
-        <p>Negative contests: {{ contests.negative_contests }}</p>
-    {% else %}
-        <p>No rated contests yet.</p>
-    {% endif %}
-    
-    <p><a href="{{ url_for('practice', handle=user.handle) }}">My practice list</a></p>
-
-    <hr>
-
-    <h2>Rating Distribution</h2>
-
-    <table>
-        <thead>
-            <tr>
-                <th>Rating</th>
-                <th>Problems Solved</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for rating, count in analytics.rating_distribution.items() %}
-                <tr>
-                    <td>{{ rating }}</td>
-                    <td>{{ count }}</td>
-                </tr>
-            {% else %}
-                <tr>
-                    <td colspan="2">No rated problems solved yet.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
-    <hr>
-
-    <h2>Topic Distribution</h2>
-
-    <table>
-        <thead>
-            <tr>
-                <th>Topic</th>
-                <th>Problems Solved</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for tag, count in analytics.topic_distribution.items() %}
-                <tr>
-                    <td>{{ tag | title }}</td>
-                    <td>{{ count }}</td>
-                </tr>
-            {% else %}
-                <tr>
-                    <td colspan="2">No topic data available.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
-    <hr>
-
-    <h2>Topic Performance Analysis</h2>
-
-    <table>
-        <thead>
-            <tr>
-                <th>Topic</th>
-                <th>Attempted</th>
-                <th>Solved</th>
-                <th>Success Rate</th>
-                <th>First AC Rate</th>
-                <th>Avg Attempts</th>
-                <th>Avg Rating</th>
-                <th>Score</th>
-                <th>Level</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for tag, weakness in analytics.weaknesses.items() %}
-
-                {% set topic = analytics.topic_success_rate[tag] %}
-                {% set first = analytics.first_attempt_success[tag] %}
-
-                <tr>
-                    <td>{{ tag | title }}</td>
-
-                    <td>{{ topic.attempted }}</td>
-
-                    <td>{{ topic.solved }}</td>
-
-                    <td>{{ topic.success_rate }}%</td>
-
-                    <td>{{ first.success_rate }}%</td>
-
-                    <td>
-                        {{ analytics.average_attempts.get(tag, "—") }}
-                    </td>
-
-                    <td>
-                        {{ analytics.average_topic_rating.get(tag, "—") }}
-                    </td>
-
-                    <td>
-                        {% if weakness.score is not none %}
-                            {{ weakness.score }}
-                        {% else %}
-                            —
-                        {% endif %}
-                    </td>
-
-                    <td>
-                        {% if weakness.level == "Strong" %}
-                            <span style="color: green;">
-                                Strong
-                            </span>
-
-                        {% elif weakness.level == "Moderate" %}
-                            <span style="color: darkorange;">
-                                Moderate
-                            </span>
-
-                        {% elif weakness.level == "Weak" %}
-                            <span style="color: red;">
-                                Weak
-                            </span>
-
-                        {% else %}
-                            <span style="color: gray;">
-                                Insufficient data
-                            </span>
-                        {% endif %}
-                    </td>
-                </tr>
-
-            {% else %}
-                <tr>
-                    <td colspan="9">No submission data available.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
-    <hr>
-
-    <h2>Rating Progression</h2>
-
-    {% if analytics.rating_progression %}
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Contest</th>
-                    <th>Rank</th>
-                    <th>Old Rating</th>
-                    <th>New Rating</th>
-                    <th>Change</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                {% for contest in analytics.rating_progression %}
-
-                    <tr>
-                        <td>{{ contest.date }}</td>
-
-                        <td>{{ contest.contest_name }}</td>
-
-                        <td>{{ contest.rank }}</td>
-
-                        <td>{{ contest.old_rating }}</td>
-
-                        <td>{{ contest.new_rating }}</td>
-
-                        <td>
-                            {% if contest.change > 0 %}
-                                <span style="color: green;">
-                                    +{{ contest.change }}
-                                </span>
-
-                            {% elif contest.change < 0 %}
-                                <span style="color: red;">
-                                    {{ contest.change }}
-                                </span>
-
-                            {% else %}
-                                0
-                            {% endif %}
-                        </td>
-                    </tr>
-
-                {% endfor %}
-            </tbody>
-        </table>
-
-    {% else %}
-
-        <p>No rating history available.</p>
-
-    {% endif %}
-
-    <hr>
-
-    <h2>Submission Activity</h2>
-
-    <p>
-        Total active days:
-        {{ analytics.submission_activity | length }}
-    </p>
-
-    <details>
-        <summary>View daily submission activity</summary>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Submissions</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                {% for date, count in analytics.submission_activity.items() %}
-                    <tr>
-                        <td>{{ date }}</td>
-                        <td>{{ count }}</td>
-                    </tr>
-                {% else %}
-                    <tr>
-                        <td colspan="2">No submissions yet.</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-
-    </details>
-
-    <hr>
-
-    <section class="recommendations">
-
-        <h2>Recommended for You</h2>
-
-        <p>
-            Personalised problems based on your rating,
-            performance and practice history.
-        </p>
-
-        {% for problem in recommendations %}
-
-            <div class="recommendation-card">
-
-                <h3>
-                    {{ loop.index }}. {{ problem.name }}
-                </h3>
-
-                <p>
-                    <strong>Rating:</strong>
-                    {{ problem.rating }}
-                </p>
-
-                <p>
-                    <strong>Topics:</strong>
-                    {{ problem.tags | join(", ") }}
-                </p>
-
-                <p>
-                    <strong>Recommendation score:</strong>
-                    {{ problem.score }}
-                </p>
-
-                <h4>Why this problem?</h4>
-
-                <ul>
-                    {% for reason in problem.reasons %}
-                        <li>{{ reason }}</li>
-                    {% endfor %}
-                </ul>
-
-                <a
-                    href="https://codeforces.com/problemset/problem/{{ problem.contest_id }}/{{ problem.index }}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    Solve on Codeforces
-                </a>
-
-                {% if problem.id in saved_ids %}
-
-                    <p>✓ Already saved</p>
-
-                {% else %}
-
-                    <form
-                        method="post"
-                        action="{{ url_for(
-                            'edit_practice',
-                            handle=user.handle,
-                            problem_id=problem.id
-                        ) }}"
-                    >
-
-                        <input
-                            type="hidden"
-                            name="token"
-                            value="{{ token }}"
-                        >
-
-                        <button
-                            type="submit"
-                            name="action"
-                            value="save"
-                        >
-                            Save to Practice List
-                        </button>
-
-                    </form>
-
-                {% endif %}
-
-            </div>
-
-            <hr>
-
-        {% else %}
-
-            <p>
-                No eligible recommendations available.
-                Try refreshing the problem database.
-            </p>
-
-        {% endfor %}
-
-    </section>
-
-    <a href="{{ url_for('index') }}">Go back</a>
-
+{% block title %}{{ user.handle }}'s dashboard{% endblock %}
+{% block page_class %}dashboard{% endblock %}
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+{% block nav %}
+    <a aria-current="page" href="{{ url_for('dashboard', handle=user.handle) }}">Dashboard</a>
+    <a href="{{ url_for('practice', handle=user.handle) }}">Practice list</a>
+    <a class="pill" href="{{ url_for('index') }}">Switch handle</a>
 {% endblock %}
 
+{% macro delta(value) %}
+    <span class="{{ 'loss' if value < 0 else 'gain' }}">{{ '+' if value > 0 }}{{ value }}</span>
+{% endmacro %}
+
+{% block content %}
+{% set history = analytics.rating_progression %}
+{% set ratings = analytics.rating_distribution %}
+{% set practice = url_for('practice', handle=user.handle) %}
+<header class="profile">
+    <span class="avatar" aria-hidden="true">{{ user.handle[0]|upper }}</span>
+    <h1>{{ user.handle }}</h1>
+    <span class="mono">{{ user.rank }}</span>
+    <a href="https://codeforces.com/profile/{{ user.handle|urlencode }}">View on Codeforces ↗</a>
+</header>
+
+<section class="stats" aria-label="Profile overview">
+    <article class="panel">
+        <h2>Current rating</h2>
+        <strong>{{ '{:,}'.format(user.rating) if user.rating is number else user.rating }}</strong>
+        {% if history %}
+            <small>{{ delta(history[-1].change) }} last contest</small>
+            {% set peak = history[-4:]|map(attribute='new_rating')|max %}
+            <div class="spark" aria-hidden="true">
+                {% for round in history[-4:] %}
+                    <i style="height: {{ 100 * ([0, round.new_rating]|max) / ([1, peak]|max) }}%"></i>
+                {% endfor %}
+            </div>
+        {% else %}<small>No rated contests yet.</small>{% endif %}
+    </article>
+    <article class="panel">
+        <h2>Problems solved</h2><strong>{{ stats.unique_solved }}</strong>
+        <small>{{ stats.accepted_submissions }} accepted submissions</small>
+    </article>
+    <article class="panel">
+        <h2>Acceptance rate</h2>
+        <strong>{{ '%.2f%%'|format(stats.acceptance_rate) if stats.total_submissions else '—' }}</strong>
+        <small>{{ stats.total_submissions }} total submissions</small>
+    </article>
+    <article class="panel">
+        <h2>Rated contests</h2><strong>{{ contests.total_contests }}</strong>
+        <small>Best rank {{ '#{:,}'.format(contests.best_rank) if contests.best_rank else '—' }}</small>
+    </article>
+</section>
+
+<section>
+    <div class="heading">
+        <h2>Recommended for you</h2>
+        <a href="{{ practice }}">View practice list →</a>
+    </div>
+    {% if recommendations %}
+    <p class="subtitle">Based on your rating and practice history. Open a problem’s details to see why it was picked.</p>
+    <div class="panel picks">
+        <div class="pick labels" aria-hidden="true">
+            <span>Problem</span><span>Rating</span><span>Focus topics</span><span>Actions</span>
+        </div>
+        {% for p in recommendations %}
+        <article class="pick">
+            <div class="problem">
+                <span class="mono">{{ p.contest_id }}{{ p.index }}</span>
+                <h3>{{ p.name }}</h3>
+            </div>
+            <span class="rating"><span class="mobile">Rating </span>{{ p.rating }}</span>
+            <span class="tags">{{ p.tags | join(', ') }}</span>
+            <div class="actions">
+                {% if p.id in saved_ids %}
+                    <a class="pill saved" href="{{ practice }}">✓ Saved</a>
+                {% else %}
+                    <form method="post" action="{{ url_for('edit_practice', handle=user.handle, problem_id=p.id) }}">
+                        <input type="hidden" name="token" value="{{ token }}">
+                        <button class="pill" name="action" value="save" aria-label="Save {{ p.name }}">+ Save</button>
+                    </form>
+                {% endif %}
+                <a class="pill primary" target="_blank" rel="noopener noreferrer"
+                   href="https://codeforces.com/problemset/problem/{{ p.contest_id }}/{{ p.index }}"
+                   aria-label="Solve {{ p.name }} on Codeforces">Solve ↗</a>
+            </div>
+            <details class="why">
+                <summary>Why this problem?</summary>
+                <p>Recommendation score {{ p.score }}</p>
+                <ul>{% for reason in p.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+            </details>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+        <p class="panel">No eligible recommendations right now. <a href="{{ practice }}">Browse cached problems</a></p>
+    {% endif %}
+</section>
+
+<section>
+    <div class="heading"><h2>Performance</h2></div>
+    <div class="charts">
+        <article class="panel">
+            <h3>Rating progression</h3>
+            {% if history %}
+                <div id="progression" hidden>
+                    <svg role="img" aria-label="Rating after each rated contest" viewBox="0 0 520 220"></svg>
+                    <input type="range" id="contest" min="0" max="{{ history|length - 1 }}" value="{{ history|length - 1 }}"
+                           aria-label="Explore contests" {% if history|length == 1 %}hidden{% endif %}>
+                    <output for="contest"></output>
+                </div>
+                <noscript>See contest history below.</noscript>
+            {% else %}<p>No rated contests yet.</p>{% endif %}
+        </article>
+        <article class="panel">
+            <h3>Problems by rating</h3>
+            {% if ratings %}
+                <p class="note">{{ ratings.values()|sum }} unique rated problems solved</p>
+                {% set largest = ratings.values()|max %}
+                <div class="bars" aria-label="Solved problems by rating" tabindex="0">
+                    {% for rating, count in ratings.items() %}
+                        <div class="bar">
+                            <span>{{ count }}</span>
+                            <i style="height: {{ count * 75 / largest }}%"></i>
+                            <span>{{ rating }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}<p>No rated problems solved yet.</p>{% endif %}
+        </article>
+        <article class="panel">
+            <h3>Topic performance</h3>
+            <p class="note">Lowest scores first · Out of 100</p>
+            {% set scored = analytics.weaknesses.items()|rejectattr('1.score', 'none')|list %}
+            {% for tag, data in scored[:5] %}
+                <div class="topic">
+                    <span>{{ tag|title }}</span>
+                    <progress max="100" value="{{ data.score }}" aria-label="{{ tag }}"></progress>
+                    <span>{{ '%.2f'|format(data.score) }}</span>
+                </div>
+            {% else %}
+                <p>Try at least five different problems in one topic to get a score.</p>
+            {% endfor %}
+            <a href="#topics">See all topics ↓</a>
+        </article>
+        <article class="panel">
+            <h3>Submission activity</h3>
+            {% if analytics.submission_activity %}
+                <p class="note">{{ analytics.submission_activity|length }} active days overall · Last 28 days below (IST)</p>
+                <div id="calendar" class="calendar"></div>
+                <output id="day" aria-live="polite"></output>
+                <details>
+                    <summary>All active days</summary>
+                    <div class="scroll"><table>
+                        <thead><tr><th>Date</th><th>Submissions</th></tr></thead>
+                        <tbody>{% for date, count in analytics.submission_activity.items()|reverse %}
+                            <tr><td>{{ date }}</td><td>{{ count }}</td></tr>
+                        {% endfor %}</tbody>
+                    </table></div>
+                </details>
+            {% else %}<p>No submissions yet.</p>{% endif %}
+        </article>
+    </div>
+</section>
+
+<section class="panel history">
+    <h2>Contest history</h2>
+    <p class="note">Highest rating {{ user.max_rating }} · Highest rank {{ user.max_rank }}</p>
+    {% if history %}
+        <p class="note">Biggest gain +{{ contests.biggest_gain }} · Biggest loss {{ -contests.biggest_loss }}
+            · {{ contests.positive_contests }} positive · {{ contests.negative_contests }} negative</p>
+        <div class="scroll" tabindex="0" aria-label="Contest results">
+            <table>
+                <thead><tr><th>Contest</th><th>Date</th><th>Rank</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
+                <tbody>{% for round in history|reverse %}
+                    <tr>
+                        <td>{{ round.contest_name }}</td><td>{{ round.date }}</td><td>{{ round.rank }}</td>
+                        <td>{{ round.old_rating }}</td><td>{{ round.new_rating }}</td><td>{{ delta(round.change) }}</td>
+                    </tr>
+                {% endfor %}</tbody>
+            </table>
+        </div>
+    {% else %}<p>No rating history available.</p>{% endif %}
+</section>
+
+<details id="topics" class="panel">
+    <summary>All topic statistics</summary>
+    <div class="scroll" tabindex="0" aria-label="Topic statistics">
+        <table>
+            <thead><tr><th>Topic</th><th>Attempted</th><th>Solved</th><th>Success</th><th>First AC</th>
+                <th>Avg attempts</th><th>Avg rating</th><th>Score</th><th>Level</th></tr></thead>
+            <tbody>
+                {% for tag, data in analytics.weaknesses.items() %}
+                    {% set topic = analytics.topic_success_rate[tag] %}
+                    <tr>
+                        <td>{{ tag|title }}</td><td>{{ topic.attempted }}</td><td>{{ topic.solved }}</td>
+                        <td>{{ topic.success_rate }}%</td><td>{{ analytics.first_attempt_success[tag].success_rate }}%</td>
+                        <td>{{ analytics.average_attempts.get(tag, '—') }}</td>
+                        <td>{{ analytics.average_topic_rating.get(tag, '—') }}</td>
+                        <td>{{ data.score if data.score is not none else '—' }}</td><td>{{ data.level }}</td>
+                    </tr>
+                {% else %}<tr><td colspan="9">No submission data available.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</details>
+
+<script id="chart-data" type="application/json">
+    {{ {'history': history, 'activity': analytics.submission_activity}|tojson }}
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+{% endblock %}
