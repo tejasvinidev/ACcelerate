@@ -33,6 +33,237 @@
     {% endif %}
     
     <p><a href="{{ url_for('practice', handle=user.handle) }}">My practice list</a></p>
+
+    <hr>
+
+    <h2>Rating Distribution</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Rating</th>
+                <th>Problems Solved</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for rating, count in analytics.rating_distribution.items() %}
+                <tr>
+                    <td>{{ rating }}</td>
+                    <td>{{ count }}</td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="2">No rated problems solved yet.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <hr>
+
+    <h2>Topic Distribution</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Topic</th>
+                <th>Problems Solved</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for tag, count in analytics.topic_distribution.items() %}
+                <tr>
+                    <td>{{ tag | title }}</td>
+                    <td>{{ count }}</td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="2">No topic data available.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <hr>
+
+    <h2>Topic Performance Analysis</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Topic</th>
+                <th>Attempted</th>
+                <th>Solved</th>
+                <th>Success Rate</th>
+                <th>First AC Rate</th>
+                <th>Avg Attempts</th>
+                <th>Avg Rating</th>
+                <th>Score</th>
+                <th>Level</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for tag, weakness in analytics.weaknesses.items() %}
+
+                {% set topic = analytics.topic_success_rate[tag] %}
+                {% set first = analytics.first_attempt_success[tag] %}
+
+                <tr>
+                    <td>{{ tag | title }}</td>
+
+                    <td>{{ topic.attempted }}</td>
+
+                    <td>{{ topic.solved }}</td>
+
+                    <td>{{ topic.success_rate }}%</td>
+
+                    <td>{{ first.success_rate }}%</td>
+
+                    <td>
+                        {{ analytics.average_attempts.get(tag, "—") }}
+                    </td>
+
+                    <td>
+                        {{ analytics.average_topic_rating.get(tag, "—") }}
+                    </td>
+
+                    <td>
+                        {% if weakness.score is not none %}
+                            {{ weakness.score }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if weakness.level == "Strong" %}
+                            <span style="color: green;">
+                                Strong
+                            </span>
+
+                        {% elif weakness.level == "Moderate" %}
+                            <span style="color: darkorange;">
+                                Moderate
+                            </span>
+
+                        {% elif weakness.level == "Weak" %}
+                            <span style="color: red;">
+                                Weak
+                            </span>
+
+                        {% else %}
+                            <span style="color: gray;">
+                                Insufficient data
+                            </span>
+                        {% endif %}
+                    </td>
+                </tr>
+
+            {% else %}
+                <tr>
+                    <td colspan="9">No submission data available.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <hr>
+
+    <h2>Rating Progression</h2>
+
+    {% if analytics.rating_progression %}
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Contest</th>
+                    <th>Rank</th>
+                    <th>Old Rating</th>
+                    <th>New Rating</th>
+                    <th>Change</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for contest in analytics.rating_progression %}
+
+                    <tr>
+                        <td>{{ contest.date }}</td>
+
+                        <td>{{ contest.contest_name }}</td>
+
+                        <td>{{ contest.rank }}</td>
+
+                        <td>{{ contest.old_rating }}</td>
+
+                        <td>{{ contest.new_rating }}</td>
+
+                        <td>
+                            {% if contest.change > 0 %}
+                                <span style="color: green;">
+                                    +{{ contest.change }}
+                                </span>
+
+                            {% elif contest.change < 0 %}
+                                <span style="color: red;">
+                                    {{ contest.change }}
+                                </span>
+
+                            {% else %}
+                                0
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                {% endfor %}
+            </tbody>
+        </table>
+
+    {% else %}
+
+        <p>No rating history available.</p>
+
+    {% endif %}
+
+    <hr>
+
+    <h2>Submission Activity</h2>
+
+    <p>
+        Total active days:
+        {{ analytics.submission_activity | length }}
+    </p>
+
+    <details>
+        <summary>View daily submission activity</summary>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Submissions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for date, count in analytics.submission_activity.items() %}
+                    <tr>
+                        <td>{{ date }}</td>
+                        <td>{{ count }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="2">No submissions yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </details>
     <a href="{{ url_for('index') }}">Go back</a>
 
 {% endblock %}

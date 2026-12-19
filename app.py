@@ -1,7 +1,6 @@
 from flask import Flask, render_template, request
 from codeforces import get_user_info, get_user_submissions, calculate_submission_stats, get_user_rating_history, calculate_contest_stats
-
-
+from analytics import generate_analytics
 import secrets
 import sqlite3
 from flask import abort, redirect, session, url_for
@@ -35,6 +34,7 @@ def dashboard():
         ), 400
 
     db.save_user(info)
+
     submissions = get_user_submissions(handle)
 
     if isinstance(submissions, dict) and "error" in submissions:
@@ -57,13 +57,19 @@ def dashboard():
 
     contests = calculate_contest_stats(history)
 
+    analytics = generate_analytics(
+        submissions,
+        history,
+        info["rating"]
+    )
+
     return render_template(
         "dashboard.html",
         user=info,
         stats=stats,
-        contests=contests
+        contests=contests,
+        analytics=analytics
     )
-
 
 @app.get("/practice/<handle>")
 def practice(handle):
